@@ -1,0 +1,186 @@
+---
+import Airtable from 'airtable';
+
+// Configura Airtable
+const base = new Airtable({
+  apiKey: import.meta.env.PUBLIC_AIRTABLE_API_KEY
+}).base(import.meta.env.PUBLIC_AIRTABLE_BASE_ID);
+
+// Recupera i dati
+let items = [];
+try {
+  const records = await base(import.meta.env.PUBLIC_AIRTABLE_TABLE_NAME)
+    .select({ maxRecords: 100 })
+    .all();
+ 
+  items = records.map(record => ({
+    id: record.id,
+    title: record.fields.titolo,
+    description: record.fields.descrizione,
+    image: record.fields.immagini?.[0]?.url,
+    category: record.fields.categoria,
+    autore: record.fields.autore,
+    anno: record.fields.anno,
+    checkbox: record.fields.checkbox
+  }));
+} catch (error) {
+  console.error('Errore caricamento dati:', error);
+}
+
+const titolo = "Golden records";
+---
+
+<html lang="it">
+<head>
+    <meta charset="utf-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width" />
+    <meta name="generator" content={Astro.generator} />
+    <title>{titolo}</title>
+</head>
+<body>
+  <header class="main-header">
+      
+    <div class="title-container">
+      <h1>{titolo}</h1>
+      <div class="hover-text">
+        <p>idee per la HOME</p>
+        <p>libro tipo leporello con la copertina standart senza immagini (il libro cresce in base alla crecita del archivio come fare?).</p>
+      </div>
+    </div>
+
+    <nav class="main-nav">
+      <a href="/">Home</a>
+      <a href="/download">Download</a>
+    </nav>
+
+  </header>
+    <table>
+      <thead>
+        <tr>
+          <th>Titolo</th>
+          <th>Autore</th>
+          <th>Anno</th>
+          <th>Descrizione</th>
+          <th>Categoria</th>
+          <th>checkbox</th>
+        </tr>
+      </thead>
+      <tbody id="table-body">
+        {items.map(item => (
+          <tr data-image-url={item.image}>
+            <td class="titolo-rosso">{item.title}</td>
+            <td>{item.autore}</td>
+            <td>{item.anno}</td>
+            <td>{item.description}</td>
+            <td>{item.category}</td>
+            <td>{item.checkbox}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+
+<details class="contribute-section">
+    </details>
+
+<div id="image-preview-container">
+    <img id="preview-image" src="" alt="Anteprima">
+</div>
+
+</body>
+</html>
+
+<style>
+  /* Stili generali e della tabella */
+  body { font-family:Helvetica, Arial, sans-serif; padding: 2rem; font-size: 14px; background-color: white; /* Assicura uno sfondo al body per vedere l'immagine sotto */ }
+  table { width: 100%; border-collapse: collapse; margin-top: 2rem; position: relative; z-index: 2; /* Assicura che la tabella sia sopra l'immagine */ }
+  th, td { padding: 12px 15px; text-align: left; font-weight: normal; border-bottom: 0.4pt solid #9a1010; transition: background-color 0.2s ease-in-out; }
+  tbody tr:hover { background-color: rgba(0, 0, 0, 0.05); }
+  .titolo-rosso { color: rgb(8, 8, 8); }
+
+  /* --- Stili per l'Header e la Navigazione --- */
+  .main-header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 1rem; position: relative; z-index: 2; /* Assicura che l'header sia sopra l'immagine */ }
+  .main-nav a { font-family: Helvetica, Arial, sans-serif; font-size: 14px; font-weight: bold; color: rgb(93, 33, 33); text-decoration: none; margin-left: 24px; }
+  .title-container { position: relative; display: inline-block; cursor: pointer; z-index: 100; }
+  .hover-text { visibility: hidden; opacity: 0; position: absolute; top: 100%; left: 0; margin-top: 10px; padding: 15px; width: 350px; background-color: white; border: 1px solid #e0e0e0; box-shadow: 0 4px 8px rgba(0,0,0,0.1); transition: opacity 0.3s ease; }
+  .title-container:hover .hover-text { visibility: visible; opacity: 1; }
+  body.body-dimmed::before { content: ''; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background-color: rgba(144, 200, 21, 0.85); z-index: 50; pointer-events: none; }
+
+  /* --- 🎨 STILI MODIFICATI PER L'IMMAGINE DI SFONDO --- */
+  #image-preview-container {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    
+    /* ✅ Allinea l'immagine a sinistra */
+    display: flex;
+    justify-content: flex-start;
+    align-items: center; 
+    
+    /* ✅ Mette l'immagine DIETRO al contenuto principale */
+    z-index: -1; 
+    pointer-events: none;
+    
+    /* Gestisce la visibilità con una transizione morbida */
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.4s ease, visibility 0.4s ease;
+  }
+
+  /* Classe per rendere visibile il contenitore */
+  #image-preview-container.is-visible {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  #preview-image {
+    display: block;
+    /* L'immagine si adatta allo schermo */
+    max-width: 100vw;
+    max-height: 100vh;
+    width: auto;
+    height: auto;
+    
+    /* ✅ Imposta l'opacità dell'immagine all'80% */
+    opacity: 0.7; 
+  }
+</style>
+
+<script is:inline>
+  // Script per l'effetto di oscuramento del titolo (invariato)
+  const titleContainer = document.querySelector('.title-container');
+  if (titleContainer) {
+    titleContainer.addEventListener('mouseenter', () => document.body.classList.add('body-dimmed'));
+    titleContainer.addEventListener('mouseleave', () => document.body.classList.remove('body-dimmed'));
+  }
+
+  // --- Script per l'immagine di sfondo (invariato nella logica) ---
+  const tableBody = document.getElementById('table-body');
+  const previewContainer = document.getElementById('image-preview-container');
+  const previewImage = document.getElementById('preview-image');
+
+  // Mostra l'immagine quando il mouse entra in una riga
+  tableBody.addEventListener('mouseover', (event) => {
+    const row = event.target.closest('tr');
+    if (!row) return;
+
+    const imageUrl = row.dataset.imageUrl;
+    if (imageUrl && imageUrl !== 'undefined') {
+      previewImage.src = imageUrl;
+      previewContainer.classList.add('is-visible');
+    }
+  });
+
+  // Nasconde l'immagine quando il mouse esce dalla tabella
+  tableBody.addEventListener('mouseout', () => {
+    previewContainer.classList.remove('is-visible');
+  });
+
+
+  // FORM CONTRIBUTO (invariato)
+  document.getElementById('contribute-form')?.addEventListener('submit', async (e) => {
+    // ... tuo codice del form ...
+  });
+</script>

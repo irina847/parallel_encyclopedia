@@ -1,0 +1,81 @@
+---
+const { text } = Astro.props;
+---
+
+<div class="interactive-title-wrapper">
+  <div class="title-container">
+    <h1>{text}</h1>
+    <div class="hover-text">
+      <p>idee per la HOME</p>
+      <p>libro tipo leporello con la copertina standart senza immagini (il libro cresce in base alla crecita del archivio come fare?).</p>
+    </div>
+  </div>
+</div>
+
+<style>
+  /* Stile per il contenitore principale del componente */
+  .interactive-title-wrapper {
+    display: inline-block; /* Assicura che occupi lo spazio giusto */
+  }
+
+  /* Contenitore del titolo (invariato) */
+  .title-container {
+    position: relative;
+    cursor: pointer;
+    z-index: 100;
+  }
+
+  /* Box con il testo (invariato) */
+  .hover-text {
+    visibility: hidden;
+    opacity: 0;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    margin-top: 10px;
+    padding: 15px;
+    width: 350px;
+    background-color: white;
+    border: 1px solid #e0e0e0;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    transition: opacity 0.3s ease, visibility 0s 0.3s;
+  }
+  
+  /* Logica per mostrare il box (invariato) */
+  .title-container:hover .hover-text {
+    visibility: visible;
+    opacity: 1;
+    transition: opacity 0.3s ease;
+  }
+
+  /* Stile per l'oscuramento del body (spostato qui dentro per essere autonomo) */
+  body.body-dimmed::before {
+    content: '';
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 150vw;
+    height: 50vh;
+    background-color: rgba(245, 245, 245, 0.85);
+    z-index: 50;
+    pointer-events: none;
+  }
+</style>
+
+<script>
+  // ✅ LA SOLUZIONE ALL'ERRORE "is null"
+  // Questo script trova l'elemento HTML che lo precede immediatamente.
+  // In questo modo, lo script si collega al SUO componente, non a elementi generici della pagina.
+  const componentWrapper = document.currentScript ? document.currentScript.previousElementSibling : null;
+
+  // Applichiamo gli eventi solo se il contenitore è stato trovato
+  if (componentWrapper) {
+    componentWrapper.addEventListener('mouseenter', () => {
+      document.body.classList.add('body-dimmed');
+    });
+
+    componentWrapper.addEventListener('mouseleave', () => {
+      document.body.classList.remove('body-dimmed');
+    });
+  }
+</script>
